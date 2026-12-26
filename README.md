@@ -10,7 +10,7 @@ Your iPhone in a window on Windows. Click, swipe, scroll and type on it. Free, n
 
 ## Install
 
-1. Download `Tapglass Setup.exe` from Releases and run it. If Windows warns you: More info, Run anyway (the build is not code signed).
+1. Download `Tapglass.Setup.exe` from [Releases](https://github.com/GhostRider829/tapglass/releases) and run it. If Windows warns you: More info, Run anyway (the build is not code signed).
 2. If Windows Firewall asks, press Allow, on private networks. Without it the phone cannot reach the PC.
 
 Needs 64-bit Windows 10 (2004) or 11, Bluetooth, Wi-Fi and an iPhone on the same network. Uninstall from Windows Settings > Apps.
@@ -62,6 +62,10 @@ iscc installer.iss                        # Inno Setup 6 -> dist\Tapglass Setup.
 python test_rtp.py                        # offline checks
 python qa\ui_qa.py                        # fake phone, needs Playwright and Edge
 ```
+
+## More from me
+
+[My HQ](https://github.com/GhostRider829/my-hq): a desktop home for Claude Code. [Notch for Windows](https://github.com/GhostRider829/notch-for-windows): a notch for your Windows screen.
 
 ## License
 
