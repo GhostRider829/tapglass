@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+*.zip
+*.log
+.scrub.local
+# Real-phone and real-desktop captures: they can show names, codes and private screens.
+qa/*.png
+
+build/
+dist/
+backup-*/
+icon/preview.png
+uxplay-bundle/

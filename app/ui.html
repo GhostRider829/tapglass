@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tapglass</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg:#0c0c0d; --bar:#1b1b1d; --line:#323236; --ink:#f2f1ee; --dim:#a3a29d; --good:#7fc796; --warn:#e2b566;
+          color-scheme:dark; font:14px/1.4 "Segoe UI Variable Text","Segoe UI",sans-serif; color:var(--ink) }
+  * { box-sizing:border-box }
+  [hidden] { display:none !important }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); user-select:none; -webkit-user-select:none }
+  .bar { position:absolute; display:flex; align-items:center; background:var(--bar); border-radius:20px; touch-action:none }
+  #top { height:40px; padding:0 4px 0 14px; cursor:grab }
+  #top:active { cursor:grabbing }
+  #dot { width:8px; height:8px; border-radius:50%; background:var(--dim); flex:none; margin-right:8px }
+  #dot.live { background:var(--good) } #dot.bad { background:var(--warn) }
+  #label { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; font-weight:600 }
+  button { font:inherit; color:inherit; background:none; border:0; border-radius:16px; cursor:pointer; touch-action:manipulation;
+           display:inline-flex; align-items:center; justify-content:center; flex:none }
+  button:hover { background:#2c2c30 } button:active { background:#3a3a3f }
+  button:focus-visible { outline:2px solid var(--ink); outline-offset:-2px }
+  button:disabled { opacity:.35; cursor:default; background:none }
+  #top button { width:34px; height:32px } #close:hover { background:#b3382f }
+  #pin[aria-pressed=true] { color:var(--good) }
+  #sound[aria-pressed=false] { color:var(--dim) } #sound[aria-pressed=true] .off, #sound[aria-pressed=false] .on { display:none }
+  svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
+  #bottom { height:48px; padding:4px; border-radius:24px; justify-content:space-between }
+  #bottom button { height:40px; min-width:44px; border-radius:20px }
+  #home { padding:0 18px; gap:8px; font-weight:600; background:#2a2a2d }
+  #phone { position:absolute; background:#050505; box-shadow:inset 0 0 0 1.5px #55555a, inset 0 0 0 4px #1a1a1c }
+  #screen { position:absolute; overflow:hidden; background:#000 }
+  canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; outline:0; cursor:default }
+  #setup { position:absolute; inset:0; overflow:auto; padding:34px 22px 22px; background:#111112; display:flex; flex-direction:column; scrollbar-width:none }
+  #setup h1 { font-size:21px; line-height:1.2; margin:0 0 6px; font-weight:650; letter-spacing:-.01em }
+  #setup p { margin:0; color:var(--dim) } #setup b { color:var(--ink); font-weight:600 }
+  #pick { margin:18px 0 0; padding:14px 16px; border-radius:18px; background:#1d1d1f }
+  #pick .path { font-size:13px } #name { font-size:16px; font-weight:650; margin-top:2px; overflow-wrap:anywhere; user-select:text }
+  #codeRow { margin-top:12px; border-top:1px solid var(--line); padding-top:10px }
+  #code { font:600 34px/1.1 "Cascadia Mono",Consolas,monospace; letter-spacing:.12em; user-select:text }
+  .checks { margin:16px 0 0; padding:0; list-style:none; display:grid; gap:8px; font-size:13px }
+  .checks li { display:flex; gap:9px; color:var(--dim) } .checks li.on { color:var(--ink) }
+  .checks i { width:16px; height:16px; margin-top:1px; border-radius:50%; border:1.5px solid var(--line); flex:none }
+  .checks li.on i { border-color:var(--good); background:var(--good) }
+  details { margin-top:16px; font-size:13px; color:var(--dim) } summary { cursor:pointer; color:var(--ink); font-weight:600; padding:6px 0 }
+  details ol { margin:4px 0 0; padding-left:18px } details li { margin:0 0 7px }
+  #note { position:absolute; left:12px; right:12px; bottom:14px; padding:10px 14px; border-radius:14px; background:#26262aee; font-size:13px; text-align:center }
+  #typebar { position:absolute; left:10px; right:10px; bottom:10px; display:flex; gap:6px; padding:6px; border-radius:20px; background:#26262a }
+  #typebar input { flex:1; min-width:0; height:38px; border:0; border-radius:15px; padding:0 13px; background:#111; color:var(--ink); font:inherit; outline:0; user-select:text }
+  #typebar button { height:38px; padding:0 14px; background:var(--ink); color:#111; font-weight:600; border-radius:15px }
+</style>
+</head>
+<body>
+<div class="bar" id="top">
+  <span id="dot"></span><span id="label">Starting</span>
+  <button id="sound" title="Phone sound" aria-label="Phone sound" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M3 8v4h3l4 3.5v-11L6 8z"/><path class="on" d="M13 7.5a3.6 3.6 0 0 1 0 5M15.3 5.4a6.6 6.6 0 0 1 0 9.2"/><path class="off" d="M13.2 8l4 4M17.2 8l-4 4"/></svg></button>
+  <button id="pin" title="Keep on top" aria-label="Keep on top" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M7 3h6l-1 5 3 3H5l3-3zM10 11v6"/></svg></button>
+  <button id="min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 20 20"><path d="M5 10h10"/></svg></button>
+  <button id="close" title="Close and turn off" aria-label="Close and turn off"><svg viewBox="0 0 20 20"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg></button>
+</div>
+<div id="phone"><div id="screen">
+  <canvas id="view" tabindex="0" aria-label="Phone screen"></canvas>
+  <section id="setup">
+    <h1 id="head">Turning on</h1>
+    <p id="sub">One moment.</p>
+    <div id="pick" hidden>
+      <p class="path">On the iPhone: Control Center, <b>Screen Mirroring</b>, then</p>
+      <div id="name"></div>
+      <div id="codeRow"><p class="path">Code, if it asks</p><div id="code"></div></div>
+    </div>
+    <ul class="checks" id="checks" hidden>
+      <li id="ckBt"><i></i><span>Bluetooth touch</span></li>
+      <li id="ckVid"><i></i><span>Picture</span></li>
+    </ul>
+    <details id="first">
+      <summary>First time with this iPhone</summary>
+      <ol>
+        <li>Settings, <b>Bluetooth</b>: tap <b id="pc"></b> and accept.</li>
+        <li>Settings, Accessibility, <b>Zoom</b>: turn it on and leave it at 1x. Without it, taps do nothing.</li>
+        <li>Same Wi-Fi on both. School and hotel Wi-Fi often block this: use the phone's hotspot.</li>
+        <li>If Windows asks about the network, press <b>Allow</b>.</li>
+      </ol>
+    </details>
+  </section>
+  <form id="typebar" hidden><input id="text" autocomplete="off" aria-label="Text to type on the phone" placeholder="Type or paste"><button>Send</button></form>
+  <div id="note" role="status" hidden></div>
+</div></div>
+<div class="bar" id="bottom">
+  <button id="smaller" title="Smaller" aria-label="Smaller"><svg viewBox="0 0 20 20"><path d="M5 10h10"/></svg></button>
+  <button id="type" title="Type or paste text" aria-label="Type or paste text" disabled><svg viewBox="0 0 20 20"><rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M5.5 8h.1M8.5 8h.1M11.5 8h.1M14.5 8h.1M7 12h6"/></svg></button>
+  <button id="home" disabled><svg viewBox="0 0 20 20"><rect x="4" y="4" width="12" height="12" rx="3.5"/></svg>Home</button>
+  <button id="help" title="Setup help" aria-label="Setup help"><svg viewBox="0 0 20 20"><path d="M7.4 7.6a2.7 2.7 0 1 1 3.6 2.6c-.7.3-1 .8-1 1.6M10 14.6v.1"/></svg></button>
+  <button id="bigger" title="Bigger" aria-label="Bigger"><svg viewBox="0 0 20 20"><path d="M5 10h10M10 5v10"/></svg></button>
+</div>
+<script>
+const $ = id => document.getElementById(id), view = $("view"), ctx = view.getContext("2d", {alpha:false, desynchronized:true});
+let quiet = false, api = null, ws, state = {phase:"starting"}, showHelp = false;
+let frameW = 498, frameH = 1080, size = 0, maxH = innerHeight;
+
+// ---- layout: the page reports the phone's outline, the window is cut to it
+function layout() {
+  const top = 40, gap = 8, bottom = 48, bezel = 12;
+  const tall = Math.max(320, Math.min(size || maxH * .86, maxH * .97) - top - bottom - gap * 2 - bezel * 2);
+  const land = frameW > frameH;
+  let w = land ? Math.min(tall * 1.35, 1000) : tall * frameW / frameH, h = land ? w * frameH / frameW : tall;
+  w = Math.round(w); h = Math.round(h);
+  const W = Math.max(w + bezel * 2, 262), x = Math.round((W - w) / 2) - bezel;
+  const r = Math.round(Math.min(w, h) * .125), y = top + gap, H = y + h + bezel * 2 + gap + bottom;
+  const put = (el, l, t, wd, ht, rad) => Object.assign(el.style, {left:l+"px", top:t+"px", width:wd+"px", height:ht+"px", ...(rad ? {borderRadius:rad+"px"} : {})});
+  put($("top"), 0, 0, W, top); put($("phone"), x, y, w + bezel*2, h + bezel*2, r + bezel);
+  put($("screen"), bezel, bezel, w, h, r); put($("bottom"), 0, H - bottom, W, bottom);
+  if (api) api.shape(W, H, [[0,0,W,top,20], [x,y,w+bezel*2,h+bezel*2,r+bezel], [0,H-bottom,W,bottom,24]]);
+}
+function resize(step) {
+  size = Math.round(Math.max(440, Math.min(maxH * .97, (size || maxH * .86) + step * maxH * .09)));
+  layout(); save();
+}
+const save = () => api && api.save({size, top:$("pin").getAttribute("aria-pressed") === "true", sound:state.sound !== false});
+async function windowReady() {
+  if (api || !window.pywebview?.api?.shape) return;
+  api = window.pywebview.api;
+  maxH = await api.work_height();
+  const p = await api.load();
+  size = p.size || 0; setTop(!!p.top); layout();
+  if (p.sound === false) { quiet = true; send({type:"sound", on:false}); }
+}
+addEventListener("pywebviewready", windowReady); setTimeout(windowReady, 400);
+if (!api) layout();
+function setTop(on) { $("pin").setAttribute("aria-pressed", on); if (api) api.on_top(on); }
+$("pin").onclick = () => { setTop($("pin").getAttribute("aria-pressed") !== "true"); save(); };
+$("sound").onclick = () => { const on = state.sound === false; quiet = !on; state.sound = on; send({type:"sound", on}); paint(); save(); };
+$("min").onclick = () => api && api.minimize();
+$("close").onclick = () => api && api.close();
+$("smaller").onclick = () => resize(-1); $("bigger").onclick = () => resize(1);
+// Drag the window by the top bar, with a mouse or a finger.
+let grab = null, moving = false;
+$("top").onpointerdown = e => { if (e.target.closest("button")) return; grab = {x:e.screenX, y:e.screenY}; $("top").setPointerCapture(e.pointerId); };
+$("top").onpointermove = async e => {
+  if (!grab || moving || !api) return;
+  const dx = e.screenX - grab.x, dy = e.screenY - grab.y;
+  if (!dx && !dy) return;
+  grab = {x:e.screenX, y:e.screenY}; moving = true;
+  try { await api.move(dx, dy); } finally { moving = false; }
+};
+$("top").onpointerup = $("top").onpointercancel = () => grab = null;
+
+// ---- state
+function paint() {
+  const s = state, live = s.phase === "live", land = frameW > frameH;
+  $("dot").className = live ? "live" : s.phase === "error" ? "bad" : "";
+  $("label").textContent = live ? (land ? "Turn upright to control" : "Live") : s.phase === "waiting" ? "On, waiting for the phone" : s.phase === "error" ? "Not on" : s.phase === "restarting" ? "Turning back on" : "Turning on";
+  $("setup").hidden = live && !showHelp;
+  $("sound").setAttribute("aria-pressed", s.sound !== false); $("sound").disabled = s.owner === "other";
+  $("home").disabled = $("type").disabled = !live;
+  if (!live) $("typebar").hidden = true;
+  const wait = s.phase === "waiting", other = s.owner === "other";
+  $("head").textContent = live ? "Setup help" : wait ? (s.video ? "Picture is in" : s.bluetooth ? "Now mirror the screen" : "Pick this PC on the phone") : s.phase === "error" ? "Could not turn on" : "Turning on";
+  $("sub").textContent = live ? "Press ? again to go back to the phone." : wait
+    ? (other ? "Another program already turned the receiver on. Joining it. If the phone asks for a code, that program has it." : s.video && !s.bluetooth ? "Touch is missing: connect Bluetooth on the phone (steps below)." : "Unlock the phone and keep it upright.")
+    : s.phase === "error" ? s.error + " Trying again by itself." : "One moment.";
+  $("pick").hidden = $("checks").hidden = !wait;
+  $("name").textContent = s.name || ""; $("code").textContent = s.pin || ""; $("codeRow").hidden = !s.pin;
+  $("pc").textContent = s.pc || "this PC";
+  $("ckBt").className = s.bluetooth ? "on" : ""; $("ckVid").className = s.video ? "on" : "";
+  if (live && showHelp || wait && s.video && !s.bluetooth) $("first").open = true;
+}
+$("help").onclick = () => { showHelp = !showHelp; $("first").open = showHelp; paint(); if (!showHelp) view.focus(); };
+let noteTimer;
+function note(text) { $("note").textContent = text; $("note").hidden = false; clearTimeout(noteTimer); noteTimer = setTimeout(() => $("note").hidden = true, 4500); }
+
+// ---- video
+let decoder = null, codec = "", needKey = true, drawn = 0;
+function sps(b) { // the H.264 profile sits right after the SPS header
+  for (let i = 0; i + 5 < Math.min(b.length, 400); i++)
+    if (b[i] === 0 && b[i+1] === 0 && b[i+2] === 1 && (b[i+3] & 31) === 7)
+      return "avc1." + [b[i+4], b[i+5], b[i+6]].map(n => n.toString(16).padStart(2, "0")).join("");
+  return codec || "avc1.42e01f";
+}
+function draw(f) {
+  if (f.displayWidth !== frameW || f.displayHeight !== frameH || view.width !== f.displayWidth) {
+    view.width = frameW = f.displayWidth; view.height = frameH = f.displayHeight;
+    drop(); layout(); paint();
+  }
+  ctx.drawImage(f, 0, 0); f.close(); drawn++;
+}
+function resync() { needKey = true; send({type:"resync"}); }
+function video(buffer) {
+  const all = new Uint8Array(buffer), key = all[0] === 1, data = all.subarray(1);
+  if (needKey && !key) return;
+  try {
+    if (key) {
+      const next = sps(data);
+      if (!decoder || decoder.state === "closed" || next !== codec) {
+        if (decoder && decoder.state !== "closed") decoder.close();
+        codec = next;
+        decoder = new VideoDecoder({output:draw, error:() => { decoder = null; resync(); }});
+        decoder.configure({codec, optimizeForLatency:true});
+      }
+      needKey = false;
+    }
+    if (decoder.decodeQueueSize > 30) return resync();
+    decoder.decode(new EncodedVideoChunk({type:key ? "key" : "delta", timestamp:Math.round(performance.now() * 1000), data}));
+  } catch { decoder = null; resync(); }
+}
+
+// ---- input: one event at a time, moves merge while the last one is on its way
+const send = m => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
+let queue = [], busy = false, busyTimer, downAt = 0, lastPos = null, held = null, refused = 0;
+function push(m) {
+  const last = queue[queue.length - 1];
+  if (m.phase === "move" && last?.phase === "move") queue[queue.length - 1] = m; else queue.push(m);
+  pump();
+}
+function pump() {
+  if (busy || !queue.length) return;
+  if (queue[0].phase === "up") { // the phone ignores contacts shorter than about 40 ms
+    const left = 50 - (performance.now() - downAt);
+    if (left > 0) { busy = true; setTimeout(() => { busy = false; pump(); }, left); return; }
+  }
+  const m = queue.shift();
+  if (m.phase === "down") downAt = performance.now();
+  busy = true; send(m); clearTimeout(busyTimer); busyTimer = setTimeout(done, 1500);
+}
+function done() { clearTimeout(busyTimer); busy = false; pump(); }
+function rejected() {
+  queue = []; held = null; stopWheel(); done();
+  if (++refused > 1) note("The phone is busy with another program. Try again in a second.");
+}
+function drop() { if (held) { held = null; queue = []; send({type:"release"}); } }
+const usable = () => state.phase === "live" && frameW < frameH && drawn;
+function contact(phase, x, y) {
+  lastPos = {x:Math.max(0, Math.min(frameW - 1, x)), y:Math.max(0, Math.min(frameH - 1, y))};
+  push({type:"touch", phase, ...lastPos, width:frameW, height:frameH});
+}
+function at(e) { const r = view.getBoundingClientRect(); return [(e.clientX - r.left) * frameW / r.width, (e.clientY - r.top) * frameH / r.height]; }
+view.onpointerdown = e => {
+  if (e.button || held || !usable()) return;
+  e.preventDefault(); stopWheel(); view.focus(); view.setPointerCapture(e.pointerId); held = {id:e.pointerId}; contact("down", ...at(e));
+};
+view.onpointermove = e => { if (held?.id === e.pointerId) contact("move", ...at(e)); };
+view.onpointerup = e => { if (held?.id === e.pointerId) { held = null; contact("up", ...at(e)); } };
+view.onpointercancel = e => { if (held?.id === e.pointerId) { held = null; contact("up", lastPos.x, lastPos.y); } };
+addEventListener("contextmenu", e => e.preventDefault());
+addEventListener("blur", drop);
+setInterval(() => { if ((held || wheel) && lastPos) push({type:"touch", phase:"move", ...lastPos, width:frameW, height:frameH}); }, 1000); // long press stays down
+// Wheel and touchpad: one finger that follows the scroll, then lifts.
+let wheel = null, wheelTimer;
+function stopWheel() { clearTimeout(wheelTimer); if (wheel) { const w = wheel; wheel = null; contact("up", w.x, w.y); } }
+view.addEventListener("wheel", e => {
+  e.preventDefault();
+  if (held || e.ctrlKey || !usable()) return;
+  const unit = (e.deltaMode ? 30 : 1) * .9 * frameH / 1080, dx = -(e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * unit, dy = -(e.shiftKey ? 0 : e.deltaY) * unit;
+  if (!wheel) { const [x, y] = at(e); wheel = {x:Math.max(frameW*.08, Math.min(frameW*.92, x)), y:Math.max(frameH*.2, Math.min(frameH*.8, y))}; contact("down", wheel.x, wheel.y); }
+  const x = wheel.x + dx, y = wheel.y + dy;
+  if (x < frameW*.04 || x > frameW*.96 || y < frameH*.1 || y > frameH*.9) { stopWheel(); return; }
+  wheel.x = x; wheel.y = y; contact("move", x, y);
+  clearTimeout(wheelTimer); wheelTimer = setTimeout(stopWheel, 110);
+}, {passive:false});
+// Keyboard goes to the phone while the phone picture has focus. Ctrl acts as Command.
+const special = new Set(["Enter","Escape","Backspace","Tab","Delete","Home","End","PageUp","PageDown","ArrowLeft","ArrowRight","ArrowUp","ArrowDown"]);
+addEventListener("keydown", e => {
+  if (e.target === $("text")) { if (e.key === "Escape") toggleType(false); return; }
+  if (e.target.closest?.("button,summary") && (e.key === "Enter" || e.key === " " || e.key === "Tab")) return;
+  if (!usable() || e.isComposing || e.metaKey) return;
+  if (e.ctrlKey && e.key.toLowerCase() === "v") return; // the paste event types the PC clipboard
+  const plain = e.key.length === 1 && e.key >= " " && e.key <= "~";
+  if (!plain && !special.has(e.key)) return;
+  e.preventDefault();
+  const altgr = e.getModifierState("AltGraph");
+  push({type:"key", key:e.key, modifiers:(e.ctrlKey && !altgr ? 8 : 0) | (e.altKey && !altgr ? 4 : 0) | (e.shiftKey && special.has(e.key) ? 2 : 0)});
+});
+addEventListener("paste", e => {
+  if (e.target === $("text") || !usable()) return;
+  e.preventDefault(); const text = e.clipboardData.getData("text/plain"); if (text) send({type:"text", text});
+});
+function toggleType(on) { $("typebar").hidden = !on; on ? $("text").focus() : view.focus(); }
+$("type").onclick = () => toggleType($("typebar").hidden);
+$("typebar").onsubmit = e => { e.preventDefault(); const text = $("text").value; if (text) send({type:"text", text}); $("text").value = ""; };
+$("home").onclick = () => { stopWheel(); drop(); send({type:"home"}); view.focus(); };
+
+// ---- connection to the local bridge
+function connect() {
+  ws = new WebSocket("ws://" + location.host + "/ws"); ws.binaryType = "arraybuffer";
+  ws.onopen = () => { ws.send(location.hash.slice(1)); if (quiet) send({type:"sound", on:false}); };
+  ws.onmessage = e => {
+    if (typeof e.data !== "string") return video(e.data);
+    const m = JSON.parse(e.data);
+    if (m.type === "state") {
+      if (m.phase === "live" && state.phase !== "live") { needKey = true; showHelp = false; $("first").open = false; queue = []; busy = false; held = wheel = null; setTimeout(() => view.focus(), 50); }
+      state = m; paint();
+    } else if (m.type === "ack") { refused = 0; done(); } else if (m.type === "rejected") rejected(); else if (m.type === "note") note(m.text);
+  };
+  ws.onclose = () => { state = {...state, phase:"restarting"}; paint(); setTimeout(connect, 1000); };
+}
+paint(); connect();
+if (!window.VideoDecoder) note("This PC's WebView2 is too old to show video. Update Microsoft Edge.");
+</script>
+</body>
+</html>
