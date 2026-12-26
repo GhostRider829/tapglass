@@ -2,6 +2,8 @@
 
 Your iPhone in a window on Windows. Click, swipe, scroll and type on it. Free, no account.
 
+**Beta:** tested against the fake phone in `qa/`, not yet against a real iPhone. Expect rough edges and open an issue.
+
 <img src="docs/live.png" width="260" alt="Tapglass showing a test phone screen"> <img src="docs/type.png" width="260" alt="Typing into the phone from the PC">
 
 (Screenshots use the fake test phone from `qa/`.)
