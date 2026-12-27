@@ -70,3 +70,7 @@ python qa\ui_qa.py                        # fake phone, needs Playwright and Edg
 ## License
 
 GPLv3, see [LICENSE](LICENSE). Third-party components, licences and the source offer: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+## Made by
+
+[Eddie Acosta](https://github.com/GhostRider829) and [Sergio](https://github.com/sergiomurtinhod-ai).
